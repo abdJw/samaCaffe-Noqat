@@ -1,0 +1,8 @@
+{
+  "visit":    { "points": 10, "cooldownMinutes": 180, "maxPerDay": 2 },
+  "invoice":  { "pointsPerDinar": 2, "rounding": "floor", "minInvoice": 1.000 },
+  "referral": { "referrerPoints": 50, "refereePoints": 25, "awardOn": "firstVisit" },
+  "redeem":   { "pointsPerDinar": 20, "minRedeem": 100 },
+  "tiers":    { "silver": 500, "gold": 1500, "platinum": 4000 },
+  "expiry":   { "months": 12, "warnDaysBefore": 30 }
+}

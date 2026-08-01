@@ -1,0 +1,145 @@
+<UserControl x:Class="SkyLoyalty.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <StackPanel>
+
+        <!-- Page header -->
+        <Grid Style="{StaticResource PageHeaderStyle}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="لوحة التحكم" Style="{StaticResource H1TextStyle}" />
+                <TextBlock Text="نظرة سريعة على أداء برنامج النقاط اليوم"
+                           Style="{StaticResource CaptionTextStyle}"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تحديث" Command="{Binding RefreshCommand}"
+                        Style="{StaticResource GhostButton}" Margin="0,0,12,0"/>
+                <Button Content="+ عميل جديد" Command="{Binding GoNewCustomerCommand}"
+                        Style="{StaticResource PrimaryButton}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- KPI row -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource KpiCard}">
+                <StackPanel>
+                    <TextBlock Text="زيارات اليوم" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Text="{Binding TodayVisits}" Foreground="{StaticResource GoldBrush}"
+                               FontSize="34" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource KpiCard}">
+                <StackPanel>
+                    <TextBlock Text="عملاء نشطون" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Text="{Binding ActiveCustomers}" Foreground="{StaticResource CreamBrush}"
+                               FontSize="34" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource KpiCard}">
+                <StackPanel>
+                    <TextBlock Text="التزام النقاط" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Text="{Binding PointsLiability}" Foreground="{StaticResource ErrorBrush}"
+                               FontSize="34" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource KpiCard}">
+                <StackPanel>
+                    <TextBlock Text="نقاط مستبدلة (الشهر)" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Text="{Binding PointsRedeemedThisMonth}" Foreground="{StaticResource CreamBrush}"
+                               FontSize="34" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="4" Style="{StaticResource KpiCard}">
+                <StackPanel>
+                    <TextBlock Text="مبيعات الشهر" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Text="{Binding RevenueThisMonth, StringFormat={}{0:F3}}"
+                               Foreground="{StaticResource CreamBrush}" FontSize="34"
+                               FontWeight="SemiBold" Margin="0,4,0,0" FlowDirection="LeftToRight" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Sparkline + activity -->
+        <Grid Margin="0,24,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sparkline card -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="زيارات آخر 7 أيام" Style="{StaticResource SectionHeaderStyle}" />
+                    <Canvas Height="80" Margin="0,8,0,0" FlowDirection="LeftToRight">
+                        <Polyline Points="{Binding SparklinePoints}"
+                                  Stroke="{StaticResource GoldBrush}"
+                                  StrokeThickness="2"
+                                  StrokeLineJoin="Round" />
+                    </Canvas>
+                    <ItemsControl ItemsSource="{Binding WeeklyLabels}" Margin="0,8,0,0" FlowDirection="LeftToRight">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource CaptionTextStyle}"
+                                           HorizontalAlignment="Center" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Recent activity -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="أحدث النشاطات" Style="{StaticResource SectionHeaderStyle}" />
+                        <Button Grid.Column="1" Content="عرض العملاء" Style="{StaticResource GhostButton}"
+                                Command="{Binding GoCustomersCommand}" />
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Recent}" MaxHeight="360">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الوقت" Binding="{Binding Ts, StringFormat=HH:mm}" Width="70" />
+                            <DataGridTextColumn Header="اليوم" Binding="{Binding Ts, StringFormat=MM-dd}" Width="80" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="*" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="90" />
+                            <DataGridTextColumn Header="نقاط" Binding="{Binding Points}" Width="70" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </StackPanel>
+</UserControl>

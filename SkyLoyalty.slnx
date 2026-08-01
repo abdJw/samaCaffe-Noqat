@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkyLoyalty.App/SkyLoyalty.App.csproj" />
+    <Project Path="src/SkyLoyalty.Data/SkyLoyalty.Data.csproj" />
+    <Project Path="src/SkyLoyalty.Domain/SkyLoyalty.Domain.csproj" />
+    <Project Path="src/SkyLoyalty.Services/SkyLoyalty.Services.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyLoyalty.Tests/SkyLoyalty.Tests.csproj" />
+  </Folder>
+</Solution>

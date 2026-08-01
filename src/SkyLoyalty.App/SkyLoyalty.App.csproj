@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RootNamespace>SkyLoyalty.App</RootNamespace>
+    <AssemblyName>SkyLoyalty</AssemblyName>
+    <AssemblyTitle>Sky Loyalty</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SkyLoyalty.Domain\SkyLoyalty.Domain.csproj" />
+    <ProjectReference Include="..\SkyLoyalty.Data\SkyLoyalty.Data.csproj" />
+    <ProjectReference Include="..\SkyLoyalty.Services\SkyLoyalty.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="DefaultConfig\rules.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="DefaultConfig\settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Placeholder Sky logo used by the branded QR overlay. Replace the file
+         to change the brand mark; no code changes required. -->
+    <EmbeddedResource Include="Resources\logo.png">
+      <LogicalName>SkyLoyalty.App.Resources.logo.png</LogicalName>
+    </EmbeddedResource>
+    <Resource Include="Resources\logo.png" />
+  </ItemGroup>
+
+</Project>
