@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SkyLoyalty.App.Services;
 using SkyLoyalty.App.ViewModels;
 using SkyLoyalty.Data;
+using SkyLoyalty.Data.Sqlite;
 using SkyLoyalty.Services;
 using SkyLoyalty.Services.Auth;
 using SkyLoyalty.Services.Customers;
@@ -17,8 +18,8 @@ public static class ServiceRegistration
     {
         var s = new ServiceCollection();
 
-        // Storage
-        s.AddSingleton<IJsonStore>(_ => new JsonStore(settings.DataRoot));
+        // Storage — SQLite for customers + points ledger, JSON files for rules/settings.
+        s.AddSingleton<IJsonStore>(_ => SqliteStore.Open(settings.DataRoot));
         s.AddSingleton<IBackupService>(_ => new BackupService(settings.DataRoot));
         s.AddSingleton(settings);
 

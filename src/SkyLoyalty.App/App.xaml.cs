@@ -42,15 +42,14 @@ public partial class App : System.Windows.Application
 
         FirstRunBootstrap.Run();
 
-        var store = new JsonStore(FirstRunBootstrap.SettingsSnapshot!.DataRoot);
-        var settings = store.LoadSettings();
+        var settings = FirstRunBootstrap.SettingsSnapshot!;
 
         Services = ServiceRegistration.Build(settings);
 
         // Explicit shutdown so logout can close MainWindow without exiting.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        RunStartupTasks(store, settings);
+        RunStartupTasks(settings);
 
         base.OnStartup(e);
 
@@ -107,11 +106,12 @@ public partial class App : System.Windows.Application
         ShowLoginThenMain();
     }
 
-    private static void RunStartupTasks(JsonStore store, Settings settings)
+    private static void RunStartupTasks(Settings settings)
     {
         // Run any due expiries at startup (§6 expiry as a startup task).
         try
         {
+            var store = Services.GetRequiredService<IJsonStore>();
             var factory = Services.GetRequiredService<PointsEngineFactory>();
             var engine = factory.Create();
             var expiries = engine.ComputeExpiries(DateTimeOffset.Now);

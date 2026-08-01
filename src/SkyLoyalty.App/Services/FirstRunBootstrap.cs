@@ -86,15 +86,51 @@ public static class FirstRunBootstrap
 
     private static Settings LoadOrDefaultSettings()
     {
+        // Existing installs kept their data at C:\SkyLoyalty\Data — adopt it
+        // as-is so we don't strand their customers/credentials in a folder we
+        // stopped reading. New installs get %LOCALAPPDATA%\SkyLoyalty\Data,
+        // which is always writable per-user and fixes the silent save-fail
+        // that motivated the SQLite move.
+        var legacyDataRoot = @"C:\SkyLoyalty\Data";
+        var legacySettingsPath = Path.Combine(legacyDataRoot, "config", "settings.json");
+        if (File.Exists(legacySettingsPath))
+        {
+            try
+            {
+                var legacyText = File.ReadAllText(legacySettingsPath);
+                var legacy = JsonSerializer.Deserialize<Settings>(legacyText, JsonOpts);
+                if (legacy is not null)
+                {
+                    return legacy;
+                }
+            }
+            catch (JsonException)
+            {
+                // Fall through to the packaged default if the legacy file is broken.
+            }
+        }
+
+        var defaultDataRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SkyLoyalty", "Data");
+
         var packaged = Path.Combine(AppContext.BaseDirectory, "DefaultConfig", "settings.json");
         if (!File.Exists(packaged))
         {
-            return new Settings(DataRoot: @"C:\SkyLoyalty\Data", ShopWaNumber: "+9627XXXXXXXX", BranchId: "sky-main");
+            return new Settings(defaultDataRoot, "+9627XXXXXXXX", "sky-main");
         }
 
         var text = File.ReadAllText(packaged);
-        return JsonSerializer.Deserialize<Settings>(text, JsonOpts)
-               ?? new Settings(@"C:\SkyLoyalty\Data", "+9627XXXXXXXX", "sky-main");
+        var parsed = JsonSerializer.Deserialize<Settings>(text, JsonOpts)
+                     ?? new Settings(defaultDataRoot, "+9627XXXXXXXX", "sky-main");
+
+        // Empty DataRoot in the packaged template means "use the per-user default".
+        if (string.IsNullOrWhiteSpace(parsed.DataRoot))
+        {
+            parsed = parsed with { DataRoot = defaultDataRoot };
+        }
+
+        return parsed;
     }
 
     private static void CopyIfMissing(string sourceFileName, string destinationPath)

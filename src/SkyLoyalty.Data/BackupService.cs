@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
+using Microsoft.Data.Sqlite;
+using SkyLoyalty.Data.Sqlite;
 
 namespace SkyLoyalty.Data;
 
@@ -50,17 +52,76 @@ public sealed class BackupService : IBackupService
             File.Delete(tmp);
         }
 
-        using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
+        var liveDbPath = Path.Combine(_dataRoot, SqliteStore.DatabaseFileName);
+        var hotDbCopy = File.Exists(liveDbPath) ? TryHotCopySqliteDb(liveDbPath) : null;
+
+        try
         {
-            foreach (var file in EnumerateFilesToBackup())
+            using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
             {
-                var relative = Path.GetRelativePath(_dataRoot, file);
-                zip.CreateEntryFromFile(file, relative, CompressionLevel.Optimal);
+                foreach (var file in EnumerateFilesToBackup())
+                {
+                    var relative = Path.GetRelativePath(_dataRoot, file);
+                    zip.CreateEntryFromFile(file, relative, CompressionLevel.Optimal);
+                }
+
+                if (hotDbCopy is not null)
+                {
+                    zip.CreateEntryFromFile(hotDbCopy, SqliteStore.DatabaseFileName, CompressionLevel.Optimal);
+                }
+            }
+
+            File.Move(tmp, target);
+            return target;
+        }
+        finally
+        {
+            if (hotDbCopy is not null && File.Exists(hotDbCopy))
+            {
+                try { File.Delete(hotDbCopy); } catch (IOException) { /* best effort */ }
             }
         }
+    }
 
-        File.Move(tmp, target);
-        return target;
+    /// <summary>
+    /// Snapshots <paramref name="liveDbPath"/> via SQLite's online backup API
+    /// so the zip contains a consistent copy even while the app is writing.
+    /// Returns the temp file path, or null if the hot copy fails and the raw
+    /// file copy in <see cref="EnumerateFilesToBackup"/> should be used
+    /// instead.
+    /// </summary>
+    private static string? TryHotCopySqliteDb(string liveDbPath)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "sky-backup-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            var sourceCs = new SqliteConnectionStringBuilder
+            {
+                DataSource = liveDbPath,
+                Mode = SqliteOpenMode.ReadWrite,
+            }.ToString();
+
+            var destCs = new SqliteConnectionStringBuilder
+            {
+                DataSource = temp,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+            }.ToString();
+
+            using var source = new SqliteConnection(sourceCs);
+            using var dest = new SqliteConnection(destCs);
+            source.Open();
+            dest.Open();
+            source.BackupDatabase(dest);
+            return temp;
+        }
+        catch
+        {
+            if (File.Exists(temp))
+            {
+                try { File.Delete(temp); } catch (IOException) { /* best effort */ }
+            }
+            return null;
+        }
     }
 
     public int PruneOldBackups(DateTimeOffset now, int dailyRetention, int monthlyRetention)
@@ -127,11 +188,21 @@ public sealed class BackupService : IBackupService
 
     private IEnumerable<string> EnumerateFilesToBackup()
     {
-        // Everything under the data root except the backups folder itself.
+        // Everything under the data root except:
+        //   - the backups folder itself (would recurse)
+        //   - the live SQLite files (handled by TryHotCopySqliteDb; raw copy
+        //     of a WAL-mode DB while it's open is not consistent)
+        //   - any archived legacy JSON snapshots left by JsonToSqliteMigrator
         foreach (var file in Directory.EnumerateFiles(_dataRoot, "*", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(_dataRoot, file);
             if (relative.StartsWith("backups", StringComparison.OrdinalIgnoreCase)) continue;
+            if (relative.StartsWith("_legacy-", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var name = Path.GetFileName(file);
+            if (name.Equals(SqliteStore.DatabaseFileName, StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.StartsWith(SqliteStore.DatabaseFileName + "-", StringComparison.OrdinalIgnoreCase)) continue;
+
             yield return file;
         }
     }
