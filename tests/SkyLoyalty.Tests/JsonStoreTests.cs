@@ -59,7 +59,7 @@ public sealed class JsonStoreTests : IDisposable
         var first = new RuleSet(
             new VisitRule(10, 180, 2),
             new InvoiceRule(2, "floor", 1.000m),
-            new ReferralRule(50, 25, "firstVisit"),
+            new ReferralRule(50, 25, "firstVisit", 10),
             new RedeemRule(20, 100),
             new Dictionary<string, int> { ["silver"] = 500, ["gold"] = 1500, ["platinum"] = 4000 },
             new ExpiryRule(12, 30));
@@ -75,6 +75,33 @@ public sealed class JsonStoreTests : IDisposable
         // Prior good rules.json must remain untouched.
         var loaded = new JsonStore(_root).LoadRules();
         loaded.Visit.Points.Should().Be(10);
+    }
+
+    [Fact]
+    public void LoadRules_missing_lifetimeCap_falls_back_to_default()
+    {
+        // An older rules.json (pre-lifetimeCap) must still deserialize without
+        // silently zeroing the cap and blocking every manual referral bonus.
+        var store = new JsonStore(_root);
+        store.EnsureLayout();
+
+        var legacyJson = """
+            {
+              "visit":    { "points": 10, "cooldownMinutes": 180, "maxPerDay": 2 },
+              "invoice":  { "pointsPerDinar": 2, "rounding": "floor", "minInvoice": 1.000 },
+              "referral": { "referrerPoints": 50, "refereePoints": 25, "awardOn": "firstVisit" },
+              "redeem":   { "pointsPerDinar": 20, "minRedeem": 100 },
+              "tiers":    { "silver": 500, "gold": 1500, "platinum": 4000 },
+              "expiry":   { "months": 12, "warnDaysBefore": 30 }
+            }
+            """;
+        var configDir = Path.Combine(_root, "config");
+        Directory.CreateDirectory(configDir);
+        File.WriteAllText(Path.Combine(configDir, "rules.json"), legacyJson);
+
+        var loaded = store.LoadRules();
+
+        loaded.Referral.LifetimeCap.Should().Be(10);
     }
 
     [Fact]

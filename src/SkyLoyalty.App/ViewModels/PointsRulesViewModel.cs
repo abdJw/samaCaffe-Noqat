@@ -43,6 +43,7 @@ public sealed partial class PointsRulesViewModel : ObservableObject
     [ObservableProperty] private int _referrerPoints;
     [ObservableProperty] private int _refereePoints;
     [ObservableProperty] private string _referralAwardOn = "firstVisit";
+    [ObservableProperty] private int _referralLifetimeCap;
 
     // Redeem
     [ObservableProperty] private int _redeemPointsPerDinar;
@@ -72,6 +73,7 @@ public sealed partial class PointsRulesViewModel : ObservableObject
         ReferrerPoints = r.Referral.ReferrerPoints;
         RefereePoints = r.Referral.RefereePoints;
         ReferralAwardOn = r.Referral.AwardOn;
+        ReferralLifetimeCap = r.Referral.LifetimeCap;
 
         RedeemPointsPerDinar = r.Redeem.PointsPerDinar;
         RedeemMinRedeem = r.Redeem.MinRedeem;
@@ -100,7 +102,8 @@ public sealed partial class PointsRulesViewModel : ObservableObject
         }
 
         if (VisitCooldownMinutes < 0 || VisitMaxPerDay <= 0 || InvoiceMinInvoice < 0
-            || RedeemMinRedeem <= 0 || ExpiryMonths <= 0 || ExpiryWarnDaysBefore < 0)
+            || RedeemMinRedeem <= 0 || ExpiryMonths <= 0 || ExpiryWarnDaysBefore < 0
+            || ReferralLifetimeCap <= 0)
         {
             _dialogs.Error("قيمة غير صالحة", "قيم الحدود يجب أن تكون منطقية (لا تقبل الصفر أو السالب).");
             return;
@@ -117,7 +120,7 @@ public sealed partial class PointsRulesViewModel : ObservableObject
         var rules = new RuleSet(
             new VisitRule(VisitPoints, VisitCooldownMinutes, VisitMaxPerDay),
             new InvoiceRule(InvoicePointsPerDinar, InvoiceRounding, InvoiceMinInvoice),
-            new ReferralRule(ReferrerPoints, RefereePoints, ReferralAwardOn),
+            new ReferralRule(ReferrerPoints, RefereePoints, ReferralAwardOn, ReferralLifetimeCap),
             new RedeemRule(RedeemPointsPerDinar, RedeemMinRedeem),
             new Dictionary<string, int>
             {
@@ -179,6 +182,7 @@ public sealed partial class PointsRulesViewModel : ObservableObject
             ReferrerPoints = r.Referral.ReferrerPoints;
             RefereePoints = r.Referral.RefereePoints;
             ReferralAwardOn = r.Referral.AwardOn;
+            ReferralLifetimeCap = r.Referral.LifetimeCap;
             RedeemPointsPerDinar = r.Redeem.PointsPerDinar;
             RedeemMinRedeem = r.Redeem.MinRedeem;
             TierSilver = r.Tiers.TryGetValue("silver", out var s) ? s : 500;

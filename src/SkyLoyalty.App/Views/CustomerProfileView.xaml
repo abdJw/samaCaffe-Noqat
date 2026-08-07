@@ -41,38 +41,84 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Text="السجل" Style="{StaticResource LabelTextStyle}" />
-                    <ListBox Grid.Row="1"
-                             ItemsSource="{Binding History}"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Foreground="{StaticResource CreamBrush}"
-                             MaxHeight="360">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="160" />
-                                        <ColumnDefinition Width="100" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="80" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Ts, StringFormat=yyyy-MM-dd HH:mm}" FlowDirection="LeftToRight" Foreground="{StaticResource BronzeBrush}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Type}" Foreground="{StaticResource CreamBrush}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Note}" Foreground="{StaticResource CreamBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Points}" Foreground="{StaticResource GoldBrush}" HorizontalAlignment="Right" />
-                                    <Button Grid.Column="4"
-                                            Content="عكس"
-                                            Style="{StaticResource GhostButton}"
-                                            Padding="8,4"
-                                            Margin="6,0,0,0"
-                                            Command="{Binding DataContext.ReverseEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Visibility="{Binding DataContext.Session.IsManager, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <ScrollViewer Grid.Row="1" MaxHeight="420" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="0,10">
+                                        <StackPanel>
+                                            <!-- Group header: timestamp + kind + total -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="160" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Ts, StringFormat=yyyy-MM-dd HH:mm}"
+                                                           FlowDirection="LeftToRight"
+                                                           Foreground="{StaticResource BronzeBrush}"
+                                                           FontFamily="{StaticResource BrandFont}" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding Header}"
+                                                           Foreground="{StaticResource CreamBrush}"
+                                                           FontFamily="{StaticResource BrandFont}"
+                                                           FontWeight="SemiBold"
+                                                           Margin="12,0,0,0" />
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding Total, StringFormat={}{0:+#;-#;0} نقطة}"
+                                                           Foreground="{StaticResource GoldBrush}"
+                                                           FontFamily="{StaticResource BrandFont}"
+                                                           FontSize="16"
+                                                           FontWeight="SemiBold" />
+                                            </Grid>
+
+                                            <!-- Per-entry breakdown -->
+                                            <ItemsControl ItemsSource="{Binding Entries}"
+                                                          Margin="12,6,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="120" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="80" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding Type, Converter={StaticResource EntryTypeArabic}}"
+                                                                       Foreground="{StaticResource CreamDimBrush}"
+                                                                       FontFamily="{StaticResource BrandFont}" />
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding Note}"
+                                                                       Foreground="{StaticResource CreamDimBrush}"
+                                                                       FontFamily="{StaticResource BrandFont}"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="2"
+                                                                       Text="{Binding Points, StringFormat={}{0:+#;-#;0}}"
+                                                                       Foreground="{StaticResource GoldBrush}"
+                                                                       FontFamily="{StaticResource BrandFont}"
+                                                                       HorizontalAlignment="Right" />
+                                                            <Button Grid.Column="3"
+                                                                    Content="عكس"
+                                                                    Style="{StaticResource GhostButton}"
+                                                                    Padding="8,3"
+                                                                    Margin="6,0,0,0"
+                                                                    Command="{Binding DataContext.ReverseEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    Visibility="{Binding DataContext.Session.IsManager, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 

@@ -37,7 +37,19 @@ public static class FirstRunBootstrap
         CopyIfMissing("settings.json", settingsDest);
 
         var loaded = store.LoadSettings();
-        var seededAny = false;
+
+        // The packaged settings.json ships with dataRoot="" (meaning "resolve per-user
+        // at runtime"). CopyIfMissing writes it verbatim, so the persisted file on disk
+        // starts with an empty dataRoot too. Repair it here and force-persist so DI can
+        // resolve SqliteStore, and so subsequent runs don't re-hit this branch.
+        var repairedDataRoot = false;
+        if (string.IsNullOrWhiteSpace(loaded.DataRoot))
+        {
+            loaded = loaded with { DataRoot = settings.DataRoot };
+            repairedDataRoot = true;
+        }
+
+        var seededAny = repairedDataRoot;
         var auth = loaded.Auth ?? new AuthConfig(null, null, null, null);
 
         if (auth.Manager is null)
@@ -81,7 +93,7 @@ public static class FirstRunBootstrap
             SettingsSnapshot = loaded;
         }
 
-        Log.Information("First-run bootstrap complete for {DataRoot}", settings.DataRoot);
+        Log.Information("First-run bootstrap complete for {DataRoot}", SettingsSnapshot!.DataRoot);
     }
 
     private static Settings LoadOrDefaultSettings()

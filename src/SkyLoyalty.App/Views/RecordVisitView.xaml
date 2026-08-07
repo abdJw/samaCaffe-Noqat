@@ -11,8 +11,17 @@
         <TextBlock Text="قيمة الفاتورة بالدينار (اختياري)" Style="{StaticResource LabelTextStyle}" />
         <TextBox Text="{Binding InvoiceAmount, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBox}" FontSize="24" FlowDirection="LeftToRight" />
 
+        <CheckBox Content="أضاف صديقاً — احتساب نقاط توصية"
+                  IsChecked="{Binding BringingFriend}"
+                  Margin="0,20,0,0" />
+
         <Border Style="{StaticResource Card}" Margin="0,24,0,0">
-            <TextBlock Text="{Binding PreviewText}" Style="{StaticResource BodyTextStyle}" FontSize="22" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PreviewText}"
+                       Style="{StaticResource BodyTextStyle}"
+                       FontSize="22"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap" />
         </Border>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

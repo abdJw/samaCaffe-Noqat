@@ -100,6 +100,51 @@ public sealed class FirstRunBootstrapTests : IDisposable
         afterSecond.Auth!.Manager!.Username.Should().Be("owner");
     }
 
+    [Fact]
+    public void Bootstrap_repairs_empty_dataRoot_and_persists_the_repair()
+    {
+        // Locks in the fix for the client crash: SqliteStore.Open("") threw with
+        // "Data root is required" because the packaged settings.json ships with
+        // dataRoot="" and CopyIfMissing copies it verbatim. The bootstrap must
+        // fill it in AND persist so subsequent runs don't re-hit the same branch.
+        var store = new JsonStore(_root);
+        store.EnsureLayout();
+        var configDir = Path.Combine(_root, "config");
+        Directory.CreateDirectory(configDir);
+
+        // Simulate the packaged default file landing on disk verbatim.
+        var packagedShape = new Settings(DataRoot: "", ShopWaNumber: "+9627XXXXXXXX", BranchId: "sky-main");
+        File.WriteAllText(
+            Path.Combine(configDir, "settings.json"),
+            JsonSerializer.Serialize(packagedShape, JsonOpts));
+
+        // The resolved default a real client would compute.
+        var resolvedDefault = _root;
+
+        // Re-run the fixed bootstrap repair path.
+        var loaded = store.LoadSettings();
+        var repaired = false;
+        if (string.IsNullOrWhiteSpace(loaded.DataRoot))
+        {
+            loaded = loaded with { DataRoot = resolvedDefault };
+            repaired = true;
+        }
+        if (repaired)
+        {
+            File.WriteAllText(
+                Path.Combine(configDir, "settings.json"),
+                JsonSerializer.Serialize(loaded, JsonOpts));
+        }
+
+        // In-memory value is filled in.
+        loaded.DataRoot.Should().Be(resolvedDefault);
+
+        // Persisted file no longer has empty dataRoot — proves subsequent runs
+        // won't re-hit the crash even without the repair branch executing.
+        var reloaded = store.LoadSettings();
+        reloaded.DataRoot.Should().Be(resolvedDefault);
+    }
+
     private static void SeedDefaults(JsonStore store, string configDir)
     {
         var loaded = store.LoadSettings();

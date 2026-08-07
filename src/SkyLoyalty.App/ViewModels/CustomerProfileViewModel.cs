@@ -13,6 +13,17 @@ using SkyLoyalty.Services.Customers;
 
 namespace SkyLoyalty.App.ViewModels;
 
+/// <summary>
+/// UI-only projection of a set of ledger entries that logically belong together
+/// (a single visit produces 1–3 entries with the same <c>Ts</c>). Redeem/Expire/
+/// Adjust operations become singleton groups.
+/// </summary>
+public sealed record HistoryGroup(
+    DateTimeOffset Ts,
+    string Header,
+    int Total,
+    IReadOnlyList<PointEntry> Entries);
+
 public sealed partial class CustomerProfileViewModel : ObservableObject
 {
     private readonly ICustomerService _customers;
@@ -57,7 +68,7 @@ public sealed partial class CustomerProfileViewModel : ObservableObject
     [ObservableProperty] private Tier _tier;
     [ObservableProperty] private BitmapImage? _qrImage;
 
-    public ObservableCollection<PointEntry> History { get; } = new();
+    public ObservableCollection<HistoryGroup> History { get; } = new();
 
     public void Load(string customerId)
     {
@@ -75,6 +86,7 @@ public sealed partial class CustomerProfileViewModel : ObservableObject
         Tier = engine.TierFor(Balance);
 
         History.Clear();
+        var raw = new List<PointEntry>();
         var now = DateTimeOffset.Now;
         for (var i = 0; i < 12; i++)
         {
@@ -83,9 +95,14 @@ public sealed partial class CustomerProfileViewModel : ObservableObject
             {
                 if (e.CustomerId == customerId)
                 {
-                    History.Add(e);
+                    raw.Add(e);
                 }
             }
+        }
+
+        foreach (var group in GroupHistory(raw))
+        {
+            History.Add(group);
         }
 
         // If the customer's persisted tier drifted, refresh it.
@@ -253,4 +270,48 @@ public sealed partial class CustomerProfileViewModel : ObservableObject
 
     [RelayCommand]
     private void Back() => _nav.Show<CustomersListViewModel>();
+
+    private static IEnumerable<HistoryGroup> GroupHistory(IReadOnlyList<PointEntry> raw)
+    {
+        // Entries produced by one PointsEngine.Earn() call share request.At exactly
+        // (verified in PointsEngine.cs) — grouping by identical Ts is exact.
+        // Non-visit standalone entries (Redeem, Expire, Adjust) become singleton groups.
+        var byTs = raw
+            .GroupBy(e => e.Ts)
+            .OrderByDescending(g => g.Key);
+
+        foreach (var g in byTs)
+        {
+            var entries = g.OrderBy(e => (int)e.Type).ToList();
+            var hasVisit = entries.Any(e => e.Type == EntryType.Visit);
+            var total = entries.Sum(e => e.Points);
+
+            string header;
+            if (hasVisit)
+            {
+                header = "زيارة";
+            }
+            else if (entries.Count == 1)
+            {
+                header = HeaderFor(entries[0].Type);
+            }
+            else
+            {
+                header = HeaderFor(entries[0].Type);
+            }
+
+            yield return new HistoryGroup(g.Key, header, total, entries);
+        }
+    }
+
+    private static string HeaderFor(EntryType type) => type switch
+    {
+        EntryType.Visit => "زيارة",
+        EntryType.Invoice => "فاتورة",
+        EntryType.Referral => "توصية",
+        EntryType.Redeem => "استبدال",
+        EntryType.Expire => "انتهاء صلاحية",
+        EntryType.Adjust => "تعديل يدوي",
+        _ => type.ToString()
+    };
 }

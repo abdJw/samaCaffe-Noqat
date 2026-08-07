@@ -46,7 +46,7 @@ internal sealed class FakePointsContext : IPointsContext
     public static RuleSet DefaultRules() => new(
         Visit: new VisitRule(10, 180, 2),
         Invoice: new InvoiceRule(2, "floor", 1.000m),
-        Referral: new ReferralRule(50, 25, "firstVisit"),
+        Referral: new ReferralRule(50, 25, "firstVisit", 10),
         Redeem: new RedeemRule(20, 100),
         Tiers: new Dictionary<string, int>
         {
