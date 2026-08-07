@@ -44,10 +44,11 @@ internal sealed class FakePointsContext : IPointsContext
     }
 
     public static RuleSet DefaultRules() => new(
-        Visit: new VisitRule(10, 180, 2),
-        Invoice: new InvoiceRule(2, "floor", 1.000m),
-        Referral: new ReferralRule(50, 25, "firstVisit", 10),
-        Redeem: new RedeemRule(20, 100),
+        Welcome: new WelcomeRule(30),
+        Visit: new VisitRule(20, 180, 2),
+        Invoice: new InvoiceRule(15.000m, 100),
+        Referral: new ReferralRule(75),
+        Redeem: new RedeemRule(100, 1000),
         Tiers: new Dictionary<string, int>
         {
             ["silver"] = 500,

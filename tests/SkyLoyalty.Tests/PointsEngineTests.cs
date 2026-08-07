@@ -17,22 +17,37 @@ public sealed class PointsEngineTests
         var result = engine.Earn(new EarnRequest("C1", null, Now));
 
         result.BlockedReason.Should().BeNull();
-        result.TotalAwarded.Should().Be(10);
+        result.TotalAwarded.Should().Be(20);
         result.Entries.Should().ContainSingle(e => e.Type == EntryType.Visit);
     }
 
     [Fact]
-    public void Visit_plus_invoice_awards_both_with_floor_rounding()
+    public void Invoice_below_threshold_gives_only_visit_points()
+    {
+        // Threshold is 15.000; anything under it earns just the visit points.
+        var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
+            .WithCustomer(FakePointsContext.Customer("C1"));
+        var engine = new PointsEngine(ctx);
+
+        var result = engine.Earn(new EarnRequest("C1", 14.999m, Now));
+
+        result.BlockedReason.Should().BeNull();
+        result.TotalAwarded.Should().Be(20);
+        result.Entries.Should().OnlyContain(e => e.Type == EntryType.Visit);
+    }
+
+    [Fact]
+    public void Invoice_at_or_above_threshold_gives_visit_plus_flat_bonus()
     {
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"));
         var engine = new PointsEngine(ctx);
 
-        var result = engine.Earn(new EarnRequest("C1", 12.5m, Now));
+        var result = engine.Earn(new EarnRequest("C1", 15.000m, Now));
 
         result.BlockedReason.Should().BeNull();
-        result.TotalAwarded.Should().Be(10 + 25); // 12.5 * 2 = 25.0, floor -> 25
-        result.Entries.Should().Contain(e => e.Type == EntryType.Invoice && e.Points == 25 && e.Invoice == 12.5m);
+        result.TotalAwarded.Should().Be(20 + 100);
+        result.Entries.Should().Contain(e => e.Type == EntryType.Invoice && e.Points == 100 && e.Invoice == 15.000m);
     }
 
     [Fact]
@@ -41,7 +56,7 @@ public sealed class PointsEngineTests
         var recent = Now.AddMinutes(-60);
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
-            .WithEntries("C1", new PointEntry(recent, "C1", EntryType.Visit, 10, null, "system", ""));
+            .WithEntries("C1", new PointEntry(recent, "C1", EntryType.Visit, 20, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
         var result = engine.Earn(new EarnRequest("C1", null, Now));
@@ -56,13 +71,13 @@ public sealed class PointsEngineTests
         var earlier = Now.AddHours(-4);
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
-            .WithEntries("C1", new PointEntry(earlier, "C1", EntryType.Visit, 10, null, "system", ""));
+            .WithEntries("C1", new PointEntry(earlier, "C1", EntryType.Visit, 20, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
         var result = engine.Earn(new EarnRequest("C1", null, Now));
 
         result.BlockedReason.Should().BeNull();
-        result.TotalAwarded.Should().Be(10);
+        result.TotalAwarded.Should().Be(20);
     }
 
     [Fact]
@@ -73,8 +88,8 @@ public sealed class PointsEngineTests
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
             .WithEntries("C1",
-                new PointEntry(early, "C1", EntryType.Visit, 10, null, "system", ""),
-                new PointEntry(mid, "C1", EntryType.Visit, 10, null, "system", ""));
+                new PointEntry(early, "C1", EntryType.Visit, 20, null, "system", ""),
+                new PointEntry(mid, "C1", EntryType.Visit, 20, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
         var third = new DateTimeOffset(Now.Year, Now.Month, Now.Day, 20, 0, 0, Now.Offset);
@@ -84,33 +99,31 @@ public sealed class PointsEngineTests
     }
 
     [Fact]
-    public void Referral_pays_out_only_on_referees_first_visit()
+    public void Referred_customers_first_visit_does_not_auto_award()
     {
+        // The engine no longer auto-awards on ReferredBy. Invitation bonuses are
+        // driven by the manual checkbox in RecordVisitViewModel.
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("REF"))
             .WithCustomer(FakePointsContext.Customer("NEW", referredBy: "REF"));
         var engine = new PointsEngine(ctx);
 
         var first = engine.Earn(new EarnRequest("NEW", null, Now));
-        first.Entries.Should().Contain(e => e.Type == EntryType.Referral && e.CustomerId == "REF" && e.Points == 50);
-        first.Entries.Should().Contain(e => e.Type == EntryType.Referral && e.CustomerId == "NEW" && e.Points == 25);
 
-        // Simulate the first visit being persisted, then a second visit later.
-        foreach (var entry in first.Entries) { ctx.WithEntries(entry.CustomerId, entry); }
-
-        var second = engine.Earn(new EarnRequest("NEW", null, Now.AddHours(4)));
-        second.Entries.Should().OnlyContain(e => e.Type != EntryType.Referral);
+        first.BlockedReason.Should().BeNull();
+        first.Entries.Should().OnlyContain(e => e.Type != EntryType.Referral);
     }
 
     [Fact]
     public void Redeem_below_min_is_blocked()
     {
+        // Default minimum is now 1000.
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
-            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 500, null, "system", ""));
+            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 1500, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
-        var result = engine.Redeem("C1", 50, "cashier1");
+        var result = engine.Redeem("C1", 999, "cashier1");
         result.BlockedReason.Should().Be("below_min");
     }
 
@@ -119,10 +132,10 @@ public sealed class PointsEngineTests
     {
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
-            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 100, null, "system", ""));
+            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 1200, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
-        var result = engine.Redeem("C1", 200, "cashier1");
+        var result = engine.Redeem("C1", 2000, "cashier1");
         result.BlockedReason.Should().Be("insufficient_balance");
     }
 
@@ -131,12 +144,12 @@ public sealed class PointsEngineTests
     {
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
-            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 500, null, "system", ""));
+            .WithEntries("C1", new PointEntry(Now, "C1", EntryType.Visit, 2000, null, "system", ""));
         var engine = new PointsEngine(ctx);
 
-        var result = engine.Redeem("C1", 200, "cashier1");
+        var result = engine.Redeem("C1", 1000, "cashier1");
         result.BlockedReason.Should().BeNull();
-        result.Entries.Should().ContainSingle(e => e.Type == EntryType.Redeem && e.Points == -200);
+        result.Entries.Should().ContainSingle(e => e.Type == EntryType.Redeem && e.Points == -1000);
     }
 
     [Theory]
@@ -161,8 +174,8 @@ public sealed class PointsEngineTests
         var ctx = new FakePointsContext(FakePointsContext.DefaultRules())
             .WithCustomer(FakePointsContext.Customer("C1"))
             .WithEntries("C1",
-                new PointEntry(Now, "C1", EntryType.Visit, 10, null, "cashier", ""),
-                new PointEntry(Now.AddHours(1), "C1", EntryType.Adjust, -10, null, "manager",
+                new PointEntry(Now, "C1", EntryType.Visit, 20, null, "cashier", ""),
+                new PointEntry(Now.AddHours(1), "C1", EntryType.Adjust, -20, null, "manager",
                     "reverse Visit @ 2026-08-01 12:00 — cashier error"));
         var engine = new PointsEngine(ctx);
 

@@ -41,6 +41,18 @@
             </TextBlock>
         </Border>
 
+        <!-- Welcome -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="الترحيب" Style="{StaticResource SectionHeaderStyle}" />
+
+                <TextBlock Text="نقاط ترحيب عند تسجيل عميل جديد" Style="{StaticResource LabelTextStyle}" />
+                <TextBox Text="{Binding WelcomePoints, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
+                         IsEnabled="{Binding Session.IsManager}" />
+            </StackPanel>
+        </Border>
+
         <!-- Visit -->
         <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -63,24 +75,23 @@
             </StackPanel>
         </Border>
 
-        <!-- Invoice -->
+        <!-- Invoice bonus -->
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="الفاتورة" Style="{StaticResource SectionHeaderStyle}" />
+                <TextBlock TextWrapping="Wrap"
+                           Style="{StaticResource CaptionTextStyle}"
+                           Margin="0,0,0,8">
+                    عند بلوغ قيمة الفاتورة الحد الأدنى، تُمنح نقاط إضافية دفعة واحدة.
+                </TextBlock>
 
-                <TextBlock Text="النقاط عن كل دينار" Style="{StaticResource LabelTextStyle}" />
-                <TextBox Text="{Binding InvoicePointsPerDinar, UpdateSourceTrigger=PropertyChanged}"
+                <TextBlock Text="الحد الأدنى لقيمة الفاتورة (دينار)" Style="{StaticResource LabelTextStyle}" />
+                <TextBox Text="{Binding InvoiceThresholdAmount, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
                          IsEnabled="{Binding Session.IsManager}" />
 
-                <TextBlock Text="التقريب" Style="{StaticResource LabelTextStyle}" />
-                <ComboBox ItemsSource="{Binding Roundings}"
-                          SelectedItem="{Binding InvoiceRounding}"
-                          FlowDirection="LeftToRight"
-                          IsEnabled="{Binding Session.IsManager}" />
-
-                <TextBlock Text="الحد الأدنى للفاتورة (دينار)" Style="{StaticResource LabelTextStyle}" />
-                <TextBox Text="{Binding InvoiceMinInvoice, UpdateSourceTrigger=PropertyChanged}"
+                <TextBlock Text="النقاط الممنوحة عند بلوغ الحد" Style="{StaticResource LabelTextStyle}" />
+                <TextBox Text="{Binding InvoiceBonusPoints, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
                          IsEnabled="{Binding Session.IsManager}" />
             </StackPanel>
@@ -93,33 +104,11 @@
                 <TextBlock TextWrapping="Wrap"
                            Style="{StaticResource CaptionTextStyle}"
                            Margin="0,0,0,8">
-                    آليتان لمنح نقاط التوصية:
-                    <LineBreak/>
-                    ١) تلقائياً عند تسجيل رمز المُوصِّي في صفحة العميل الجديد وأول زيارة له.
-                    <LineBreak/>
-                    ٢) يدوياً بتفعيل خانة "أضاف صديقاً" عند تسجيل الزيارة.
-                    <LineBreak/>
-                    كلتا الآليتين تُحسبان ضمن الحد الأقصى أدناه.
+                    تُحتسب عند تفعيل خانة "أضاف صديقاً" في شاشة تسجيل الزيارة.
                 </TextBlock>
 
-                <TextBlock Text="نقاط تُمنح للمُوصِّي" Style="{StaticResource LabelTextStyle}" />
-                <TextBox Text="{Binding ReferrerPoints, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
-                         IsEnabled="{Binding Session.IsManager}" />
-
-                <TextBlock Text="نقاط تُمنح للعميل الجديد (المُوصَى)" Style="{StaticResource LabelTextStyle}" />
-                <TextBox Text="{Binding RefereePoints, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
-                         IsEnabled="{Binding Session.IsManager}" />
-
-                <TextBlock Text="متى تُصرف نقاط التوصية التلقائية" Style="{StaticResource LabelTextStyle}" />
-                <ComboBox ItemsSource="{Binding ReferralAwardOnOptions}"
-                          SelectedItem="{Binding ReferralAwardOn}"
-                          FlowDirection="LeftToRight"
-                          IsEnabled="{Binding Session.IsManager}" />
-
-                <TextBlock Text="الحد الأقصى لمرات التوصية لكل عميل (مدى الحياة)" Style="{StaticResource LabelTextStyle}" />
-                <TextBox Text="{Binding ReferralLifetimeCap, UpdateSourceTrigger=PropertyChanged}"
+                <TextBlock Text="نقاط عند إضافة صديق" Style="{StaticResource LabelTextStyle}" />
+                <TextBox Text="{Binding ReferralPoints, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource InputBox}" FlowDirection="LeftToRight"
                          IsEnabled="{Binding Session.IsManager}" />
             </StackPanel>

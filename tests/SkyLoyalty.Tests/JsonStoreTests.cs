@@ -57,51 +57,59 @@ public sealed class JsonStoreTests : IDisposable
         store.EnsureLayout();
 
         var first = new RuleSet(
-            new VisitRule(10, 180, 2),
-            new InvoiceRule(2, "floor", 1.000m),
-            new ReferralRule(50, 25, "firstVisit", 10),
-            new RedeemRule(20, 100),
+            new WelcomeRule(30),
+            new VisitRule(20, 180, 2),
+            new InvoiceRule(15.000m, 100),
+            new ReferralRule(75),
+            new RedeemRule(100, 1000),
             new Dictionary<string, int> { ["silver"] = 500, ["gold"] = 1500, ["platinum"] = 4000 },
             new ExpiryRule(12, 30));
 
         // First save — no existing rules.json, so Replace falls back to Move.
         store.SaveRules(first);
 
-        var second = first with { Visit = first.Visit with { Points = 15 } };
+        var second = first with { Visit = first.Visit with { Points = 25 } };
         fs.ThrowOnReplace = true;
 
         Assert.Throws<IOException>(() => store.SaveRules(second));
 
         // Prior good rules.json must remain untouched.
         var loaded = new JsonStore(_root).LoadRules();
-        loaded.Visit.Points.Should().Be(10);
+        loaded.Visit.Points.Should().Be(20);
     }
 
     [Fact]
-    public void LoadRules_missing_lifetimeCap_falls_back_to_default()
+    public void LoadRules_reads_welcome_and_flat_invoice_threshold()
     {
-        // An older rules.json (pre-lifetimeCap) must still deserialize without
-        // silently zeroing the cap and blocking every manual referral bonus.
+        // Locks in the new-shape schema: welcome bonus, invoice threshold+bonus,
+        // flat invitation points.
         var store = new JsonStore(_root);
         store.EnsureLayout();
 
-        var legacyJson = """
+        var json = """
             {
-              "visit":    { "points": 10, "cooldownMinutes": 180, "maxPerDay": 2 },
-              "invoice":  { "pointsPerDinar": 2, "rounding": "floor", "minInvoice": 1.000 },
-              "referral": { "referrerPoints": 50, "refereePoints": 25, "awardOn": "firstVisit" },
-              "redeem":   { "pointsPerDinar": 20, "minRedeem": 100 },
+              "welcome":  { "points": 30 },
+              "visit":    { "points": 20, "cooldownMinutes": 180, "maxPerDay": 2 },
+              "invoice":  { "thresholdAmount": 15.000, "bonusPoints": 100 },
+              "referral": { "points": 75 },
+              "redeem":   { "pointsPerDinar": 100, "minRedeem": 1000 },
               "tiers":    { "silver": 500, "gold": 1500, "platinum": 4000 },
               "expiry":   { "months": 12, "warnDaysBefore": 30 }
             }
             """;
         var configDir = Path.Combine(_root, "config");
         Directory.CreateDirectory(configDir);
-        File.WriteAllText(Path.Combine(configDir, "rules.json"), legacyJson);
+        File.WriteAllText(Path.Combine(configDir, "rules.json"), json);
 
         var loaded = store.LoadRules();
 
-        loaded.Referral.LifetimeCap.Should().Be(10);
+        loaded.Welcome.Points.Should().Be(30);
+        loaded.Visit.Points.Should().Be(20);
+        loaded.Invoice.ThresholdAmount.Should().Be(15.000m);
+        loaded.Invoice.BonusPoints.Should().Be(100);
+        loaded.Referral.Points.Should().Be(75);
+        loaded.Redeem.PointsPerDinar.Should().Be(100);
+        loaded.Redeem.MinRedeem.Should().Be(1000);
     }
 
     [Fact]

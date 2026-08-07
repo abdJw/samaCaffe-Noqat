@@ -7,5 +7,6 @@ public enum EntryType
     Referral = 2,
     Redeem = 3,
     Adjust = 4,
-    Expire = 5
+    Expire = 5,
+    Welcome = 6
 }

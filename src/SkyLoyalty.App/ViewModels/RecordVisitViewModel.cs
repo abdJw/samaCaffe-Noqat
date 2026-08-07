@@ -47,10 +47,6 @@ public sealed partial class RecordVisitViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PreviewText))]
-    private bool _friendCapReached;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PreviewText))]
     private bool _bringingFriend;
 
     [ObservableProperty]
@@ -68,11 +64,7 @@ public sealed partial class RecordVisitViewModel : ObservableObject
 
             var total = PreviewPoints + PreviewFriendBonus;
             var line = $"سيتم إضافة {total} نقطة";
-            if (BringingFriend && FriendCapReached)
-            {
-                line += "\nبلغ العميل الحد الأقصى للتوصيات — لن تُضاف نقاط توصية.";
-            }
-            else if (PreviewFriendBonus > 0)
+            if (PreviewFriendBonus > 0)
             {
                 line += $"\nمنها {PreviewFriendBonus} نقطة توصية على إضافة صديق.";
             }
@@ -97,7 +89,6 @@ public sealed partial class RecordVisitViewModel : ObservableObject
         {
             PreviewPoints = 0;
             PreviewFriendBonus = 0;
-            FriendCapReached = false;
             BlockedReason = null;
             return;
         }
@@ -110,10 +101,8 @@ public sealed partial class RecordVisitViewModel : ObservableObject
         BlockedReason = result.BlockedReason;
 
         var rules = _store.LoadRules();
-        var referralsSoFar = CountReferralBonuses(Customer.Id);
-        FriendCapReached = referralsSoFar >= rules.Referral.LifetimeCap;
-        PreviewFriendBonus = BringingFriend && !FriendCapReached && BlockedReason is null
-            ? rules.Referral.ReferrerPoints
+        PreviewFriendBonus = BringingFriend && BlockedReason is null
+            ? rules.Referral.Points
             : 0;
     }
 
@@ -140,27 +129,19 @@ public sealed partial class RecordVisitViewModel : ObservableObject
             _store.AppendLedger(entry);
         }
 
-        var rules = _store.LoadRules();
         if (BringingFriend)
         {
-            var referralsSoFar = CountReferralBonuses(Customer.Id);
-            if (referralsSoFar >= rules.Referral.LifetimeCap)
+            var rules = _store.LoadRules();
+            if (rules.Referral.Points > 0)
             {
-                _dialogs.Info(
-                    "الحد الأقصى",
-                    "بلغ العميل الحد الأقصى للتوصيات. تم تسجيل الزيارة دون إضافة نقاط توصية.");
-            }
-            else
-            {
-                // Same Ts as the visit so the customer-profile group renders them together.
                 var friendBonus = new PointEntry(
                     now, Customer.Id, EntryType.Referral,
-                    rules.Referral.ReferrerPoints, null,
-                    _session.OperatorId, "manual referral bonus");
+                    rules.Referral.Points, null,
+                    _session.OperatorId, "invitation bonus");
                 _store.AppendLedger(friendBonus);
                 Log.Information(
-                    "Manual referral bonus of {Points} pts for {CustomerId} by {User}",
-                    rules.Referral.ReferrerPoints, Customer.Id, _session.OperatorId);
+                    "Invitation bonus of {Points} pts for {CustomerId} by {User}",
+                    rules.Referral.Points, Customer.Id, _session.OperatorId);
             }
         }
 
@@ -179,27 +160,6 @@ public sealed partial class RecordVisitViewModel : ObservableObject
         {
             _nav.Show<CustomersListViewModel>();
         }
-    }
-
-    private int CountReferralBonuses(string customerId)
-    {
-        // Count every referral credit this customer has received on either side.
-        // The auto path fires at most once per customer (isFirstVisit guard),
-        // so this naturally caps total referral-earning events.
-        var count = 0;
-        var now = DateTimeOffset.Now;
-        for (var i = 0; i < 24; i++)
-        {
-            var when = now.AddMonths(-i);
-            foreach (var e in _store.ReadLedgerMonth(when.Year, when.Month))
-            {
-                if (e.CustomerId == customerId && e.Type == EntryType.Referral && e.Points > 0)
-                {
-                    count++;
-                }
-            }
-        }
-        return count;
     }
 
     private static decimal? ParseInvoice(string text)

@@ -152,7 +152,22 @@ public sealed class JsonStore : IJsonStore
         var text = _fs.ReadAllText(RulesPath);
         var parsed = JsonSerializer.Deserialize<RuleSet>(text, JsonOptions)
                     ?? throw new DataCorruptException(RulesPath, "rules.json parsed as null.");
-        return parsed;
+
+        // Legacy rules.json files may be missing sub-rules that were added or
+        // renamed in the rebuild (e.g. no "welcome" key at all — deserialises
+        // to null and NREs on first read). Fill any missing section with a
+        // zero-valued default so the app boots and the operator can Reset to
+        // Defaults from the Rules screen.
+        return parsed with
+        {
+            Welcome = parsed.Welcome ?? new WelcomeRule(0),
+            Visit = parsed.Visit ?? new VisitRule(0, 0, 0),
+            Invoice = parsed.Invoice ?? new InvoiceRule(0m, 0),
+            Referral = parsed.Referral ?? new ReferralRule(0),
+            Redeem = parsed.Redeem ?? new RedeemRule(0, 0),
+            Tiers = parsed.Tiers ?? new Dictionary<string, int>(),
+            Expiry = parsed.Expiry ?? new ExpiryRule(0, 0),
+        };
     }
 
     public void SaveRules(RuleSet rules)

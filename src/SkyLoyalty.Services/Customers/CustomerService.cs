@@ -59,6 +59,15 @@ public sealed class CustomerService : ICustomerService
 
             var updated = new List<Customer>(existing) { customer };
             _store.SaveCustomers(updated);
+
+            var welcomePoints = _store.LoadRules().Welcome.Points;
+            if (welcomePoints > 0)
+            {
+                _store.AppendLedger(new PointEntry(
+                    DateTimeOffset.Now, customer.Id, EntryType.Welcome,
+                    welcomePoints, null, "system", "welcome bonus"));
+            }
+
             return customer;
         }
     }

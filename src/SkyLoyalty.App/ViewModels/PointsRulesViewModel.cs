@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,24 +25,20 @@ public sealed partial class PointsRulesViewModel : ObservableObject
 
     public SessionContext Session => _session;
 
-    public ObservableCollection<string> Roundings { get; } = new() { "floor", "round", "ceiling" };
-    public ObservableCollection<string> ReferralAwardOnOptions { get; } = new() { "firstVisit" };
+    // Welcome
+    [ObservableProperty] private int _welcomePoints;
 
     // Visit
     [ObservableProperty] private int _visitPoints;
     [ObservableProperty] private int _visitCooldownMinutes;
     [ObservableProperty] private int _visitMaxPerDay;
 
-    // Invoice
-    [ObservableProperty] private int _invoicePointsPerDinar;
-    [ObservableProperty] private string _invoiceRounding = "floor";
-    [ObservableProperty] private decimal _invoiceMinInvoice;
+    // Invoice (flat threshold bonus)
+    [ObservableProperty] private decimal _invoiceThresholdAmount;
+    [ObservableProperty] private int _invoiceBonusPoints;
 
-    // Referral
-    [ObservableProperty] private int _referrerPoints;
-    [ObservableProperty] private int _refereePoints;
-    [ObservableProperty] private string _referralAwardOn = "firstVisit";
-    [ObservableProperty] private int _referralLifetimeCap;
+    // Referral / friend invitation
+    [ObservableProperty] private int _referralPoints;
 
     // Redeem
     [ObservableProperty] private int _redeemPointsPerDinar;
@@ -62,18 +57,16 @@ public sealed partial class PointsRulesViewModel : ObservableObject
     private void Load()
     {
         var r = _store.LoadRules();
+        WelcomePoints = r.Welcome.Points;
+
         VisitPoints = r.Visit.Points;
         VisitCooldownMinutes = r.Visit.CooldownMinutes;
         VisitMaxPerDay = r.Visit.MaxPerDay;
 
-        InvoicePointsPerDinar = r.Invoice.PointsPerDinar;
-        InvoiceRounding = r.Invoice.Rounding;
-        InvoiceMinInvoice = r.Invoice.MinInvoice;
+        InvoiceThresholdAmount = r.Invoice.ThresholdAmount;
+        InvoiceBonusPoints = r.Invoice.BonusPoints;
 
-        ReferrerPoints = r.Referral.ReferrerPoints;
-        RefereePoints = r.Referral.RefereePoints;
-        ReferralAwardOn = r.Referral.AwardOn;
-        ReferralLifetimeCap = r.Referral.LifetimeCap;
+        ReferralPoints = r.Referral.Points;
 
         RedeemPointsPerDinar = r.Redeem.PointsPerDinar;
         RedeemMinRedeem = r.Redeem.MinRedeem;
@@ -95,17 +88,18 @@ public sealed partial class PointsRulesViewModel : ObservableObject
             return;
         }
 
-        if (VisitPoints <= 0 || InvoicePointsPerDinar <= 0 || RedeemPointsPerDinar <= 0)
+        if (VisitPoints <= 0 || RedeemPointsPerDinar <= 0)
         {
             _dialogs.Error("قيمة غير صالحة", "قيم النقاط يجب أن تكون أكبر من صفر.");
             return;
         }
 
-        if (VisitCooldownMinutes < 0 || VisitMaxPerDay <= 0 || InvoiceMinInvoice < 0
-            || RedeemMinRedeem <= 0 || ExpiryMonths <= 0 || ExpiryWarnDaysBefore < 0
-            || ReferralLifetimeCap <= 0)
+        if (WelcomePoints < 0 || InvoiceBonusPoints < 0 || InvoiceThresholdAmount < 0
+            || ReferralPoints < 0
+            || VisitCooldownMinutes < 0 || VisitMaxPerDay <= 0
+            || RedeemMinRedeem <= 0 || ExpiryMonths <= 0 || ExpiryWarnDaysBefore < 0)
         {
-            _dialogs.Error("قيمة غير صالحة", "قيم الحدود يجب أن تكون منطقية (لا تقبل الصفر أو السالب).");
+            _dialogs.Error("قيمة غير صالحة", "قيم الحدود يجب أن تكون منطقية (لا تقبل السالب).");
             return;
         }
 
@@ -118,9 +112,10 @@ public sealed partial class PointsRulesViewModel : ObservableObject
         }
 
         var rules = new RuleSet(
+            new WelcomeRule(WelcomePoints),
             new VisitRule(VisitPoints, VisitCooldownMinutes, VisitMaxPerDay),
-            new InvoiceRule(InvoicePointsPerDinar, InvoiceRounding, InvoiceMinInvoice),
-            new ReferralRule(ReferrerPoints, RefereePoints, ReferralAwardOn, ReferralLifetimeCap),
+            new InvoiceRule(InvoiceThresholdAmount, InvoiceBonusPoints),
+            new ReferralRule(ReferralPoints),
             new RedeemRule(RedeemPointsPerDinar, RedeemMinRedeem),
             new Dictionary<string, int>
             {
@@ -173,16 +168,13 @@ public sealed partial class PointsRulesViewModel : ObservableObject
                 return;
             }
 
+            WelcomePoints = r.Welcome.Points;
             VisitPoints = r.Visit.Points;
             VisitCooldownMinutes = r.Visit.CooldownMinutes;
             VisitMaxPerDay = r.Visit.MaxPerDay;
-            InvoicePointsPerDinar = r.Invoice.PointsPerDinar;
-            InvoiceRounding = r.Invoice.Rounding;
-            InvoiceMinInvoice = r.Invoice.MinInvoice;
-            ReferrerPoints = r.Referral.ReferrerPoints;
-            RefereePoints = r.Referral.RefereePoints;
-            ReferralAwardOn = r.Referral.AwardOn;
-            ReferralLifetimeCap = r.Referral.LifetimeCap;
+            InvoiceThresholdAmount = r.Invoice.ThresholdAmount;
+            InvoiceBonusPoints = r.Invoice.BonusPoints;
+            ReferralPoints = r.Referral.Points;
             RedeemPointsPerDinar = r.Redeem.PointsPerDinar;
             RedeemMinRedeem = r.Redeem.MinRedeem;
             TierSilver = r.Tiers.TryGetValue("silver", out var s) ? s : 500;

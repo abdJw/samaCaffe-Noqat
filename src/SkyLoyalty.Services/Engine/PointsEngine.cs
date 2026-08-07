@@ -52,41 +52,18 @@ public sealed class PointsEngine : IPointsEngine
             return new EarnResult(Array.Empty<PointEntry>(), 0, "visit_daily_cap");
         }
 
-        var isFirstVisit = pastVisits.Count == 0;
         var entries = new List<PointEntry>
         {
             new(request.At, customer.Id, EntryType.Visit, rules.Visit.Points, null, "system", string.Empty)
         };
 
-        if (request.InvoiceAmount is decimal amount && amount >= rules.Invoice.MinInvoice)
-        {
-            var raw = amount * rules.Invoice.PointsPerDinar;
-            var invoicePts = rules.Invoice.Rounding switch
-            {
-                "ceiling" => (int)Math.Ceiling(raw),
-                "round" => (int)Math.Round(raw, MidpointRounding.AwayFromZero),
-                _ => (int)Math.Floor(raw) // "floor" default
-            };
-
-            if (invoicePts > 0)
-            {
-                entries.Add(new PointEntry(
-                    request.At, customer.Id, EntryType.Invoice, invoicePts, amount, "system", string.Empty));
-            }
-        }
-
-        // §6 — referral pays on referee's first actual visit, not at signup.
-        if (isFirstVisit
-            && customer.ReferredBy is string referrer
-            && !string.IsNullOrWhiteSpace(referrer)
-            && _ctx.FindCustomer(referrer) is not null)
+        if (request.InvoiceAmount is decimal amount
+            && amount >= rules.Invoice.ThresholdAmount
+            && rules.Invoice.BonusPoints > 0)
         {
             entries.Add(new PointEntry(
-                request.At, referrer, EntryType.Referral,
-                rules.Referral.ReferrerPoints, null, "system", customer.Id));
-            entries.Add(new PointEntry(
-                request.At, customer.Id, EntryType.Referral,
-                rules.Referral.RefereePoints, null, "system", referrer));
+                request.At, customer.Id, EntryType.Invoice,
+                rules.Invoice.BonusPoints, amount, "system", string.Empty));
         }
 
         var total = entries.Sum(e => e.Points);

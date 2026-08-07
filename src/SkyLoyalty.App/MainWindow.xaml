@@ -134,7 +134,8 @@
                                  Content="الإعدادات"
                                  Tag="{StaticResource IconSettings}"
                                  Command="{Binding GoSettingsCommand}"
-                                 IsChecked="{Binding IsSettingsActive, Mode=OneWay}" />
+                                 IsChecked="{Binding IsSettingsActive, Mode=OneWay}"
+                                 Visibility="{Binding Session.IsManager, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Margin="16" Orientation="Vertical">

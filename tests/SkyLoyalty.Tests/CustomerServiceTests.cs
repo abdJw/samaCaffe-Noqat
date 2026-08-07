@@ -16,8 +16,8 @@ public sealed class CustomerServiceTests : IDisposable
         _store = new JsonStore(_root);
         _store.EnsureLayout();
 
-        // Seed a rules file so LoadRules works if the service ever needs it.
-        var rules = @"{""visit"":{""points"":10,""cooldownMinutes"":180,""maxPerDay"":2},""invoice"":{""pointsPerDinar"":2,""rounding"":""floor"",""minInvoice"":1.0},""referral"":{""referrerPoints"":50,""refereePoints"":25,""awardOn"":""firstVisit""},""redeem"":{""pointsPerDinar"":20,""minRedeem"":100},""tiers"":{""silver"":500,""gold"":1500,""platinum"":4000},""expiry"":{""months"":12,""warnDaysBefore"":30}}";
+        // Seed a rules file so Register can read Welcome.Points.
+        var rules = @"{""welcome"":{""points"":30},""visit"":{""points"":20,""cooldownMinutes"":180,""maxPerDay"":2},""invoice"":{""thresholdAmount"":15.0,""bonusPoints"":100},""referral"":{""points"":75},""redeem"":{""pointsPerDinar"":100,""minRedeem"":1000},""tiers"":{""silver"":500,""gold"":1500,""platinum"":4000},""expiry"":{""months"":12,""warnDaysBefore"":30}}";
         File.WriteAllText(Path.Combine(_root, "config", "rules.json"), rules);
 
         _service = new CustomerService(_store);
@@ -40,6 +40,18 @@ public sealed class CustomerServiceTests : IDisposable
 
         // Persisted?
         _service.FindById("C000001").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Register_writes_welcome_ledger_entry_matching_configured_points()
+    {
+        var c = _service.Register("أحمد", "0791234567");
+
+        var month = _store.ReadLedgerMonth(DateTimeOffset.Now.Year, DateTimeOffset.Now.Month);
+        var welcome = month.Should().ContainSingle(
+            e => e.CustomerId == c.Id && e.Type == SkyLoyalty.Domain.EntryType.Welcome).Subject;
+        welcome.Points.Should().Be(30);
+        welcome.Operator.Should().Be("system");
     }
 
     [Fact]

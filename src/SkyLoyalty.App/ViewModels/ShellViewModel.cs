@@ -67,8 +67,28 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand] private void GoDashboard() => _nav.Show<DashboardViewModel>();
     [RelayCommand] private void GoCustomers() => _nav.Show<CustomersListViewModel>();
     [RelayCommand] private void GoReports() => _nav.Show<ReportsViewModel>();
-    [RelayCommand] private void GoSettings() => _nav.Show<SettingsViewModel>();
-    [RelayCommand] private void GoPointsRules() => _nav.Show<PointsRulesViewModel>();
+
+    [RelayCommand]
+    private void GoSettings()
+    {
+        if (!Session.IsManager)
+        {
+            _dialogs.Error("رفض", "هذه الشاشة تتطلب دخول المدير أولاً.");
+            return;
+        }
+        _nav.Show<SettingsViewModel>();
+    }
+
+    [RelayCommand]
+    private void GoPointsRules()
+    {
+        if (!Session.IsManager)
+        {
+            _dialogs.Error("رفض", "هذه الشاشة تتطلب دخول المدير أولاً.");
+            return;
+        }
+        _nav.Show<PointsRulesViewModel>();
+    }
 
     [RelayCommand]
     private void ElevateToManager()
